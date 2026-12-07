@@ -53,18 +53,15 @@ public class LeaderboardCommand implements TabExecutor {
                 player.sendMessage(TextUtil.parse("&cИспользование: /leaderboard compare <игрок>"));
                 return true;
             }
+            // Cached profiles only: getOfflinePlayer(String) may block the main thread on a Mojang lookup for an unknown name.
             OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(args[1]);
-            if (target == null) {
-                target = Bukkit.getOfflinePlayer(args[1]);
+            if (target == null || (target.getName() == null && !target.hasPlayedBefore())) {
+                player.sendMessage(TextUtil.parse("&cИгрок '" + args[1] + "' не найден!"));
+                return true;
             }
 
             if (target.getUniqueId().equals(player.getUniqueId())) {
                 player.sendMessage(TextUtil.parse("&cНельзя сравнивать себя с самим собой!"));
-                return true;
-            }
-
-            if (target.getName() == null && !target.hasPlayedBefore()) {
-                player.sendMessage(TextUtil.parse("&cИгрок '" + args[1] + "' не найден!"));
                 return true;
             }
 

@@ -294,8 +294,12 @@ public class LoveLeaderboardsAdminCommand implements TabExecutor {
         }
 
         if (type.equals("player")) {
+            // Cached profiles only: the String overload may block the main thread on Mojang and invents a UUID for an unknown name.
             OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(id);
-            if (target == null) target = Bukkit.getOfflinePlayer(id);
+            if (target == null) {
+                sender.sendMessage("§cИгрок '" + id + "' не найден!");
+                return;
+            }
             plugin.getLeaderboardManager().updatePlayerScore(target.getUniqueId(), target.getName() == null ? id : target.getName(), category, amount);
             sender.sendMessage("§a[LoveLeaderboards] Игроку §e" + id + " §aдобавлено §e" + amount + " §aв категорию §e" + category + "§a.");
         } else if (type.equals("clan")) {
@@ -332,8 +336,12 @@ public class LoveLeaderboardsAdminCommand implements TabExecutor {
         }
 
         if (type.equals("player")) {
+            // Cached profiles only: the String overload may block the main thread on Mojang and invents a UUID for an unknown name.
             OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(id);
-            if (target == null) target = Bukkit.getOfflinePlayer(id);
+            if (target == null) {
+                sender.sendMessage("§cИгрок '" + id + "' не найден!");
+                return;
+            }
             plugin.getLeaderboardManager().setPlayerScore(target.getUniqueId(), target.getName() == null ? id : target.getName(), category, score);
             sender.sendMessage("§a[LoveLeaderboards] Игроку §e" + id + " §aустановлен счет §e" + score + " §aв категории §e" + category + "§a.");
         } else if (type.equals("clan")) {

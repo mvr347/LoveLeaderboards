@@ -51,7 +51,7 @@ public class PlayerComparisonGui extends BaseGui {
         this.currentPeriod = period != null ? period : TimePeriod.ALL_TIME;
 
         String title = plugin.getConfig().getString("gui.comparison.title", "&6Сравнение игроков");
-        int size = plugin.getConfig().getInt("gui.comparison.size", 27);
+        int size = dev.lovelace.loveleaderboards.utils.GuiSizes.clamp(plugin.getConfig().getInt("gui.comparison.size", 27));
         this.inventory = Bukkit.createInventory(this, size, TextUtil.parse(title));
         setup();
     }
@@ -68,7 +68,7 @@ public class PlayerComparisonGui extends BaseGui {
         this.currentPeriod = period != null ? period : TimePeriod.ALL_TIME;
 
         String title = plugin.getConfig().getString("gui.comparison.clan-title", "&6Сравнение кланов");
-        int size = plugin.getConfig().getInt("gui.comparison.size", 27);
+        int size = dev.lovelace.loveleaderboards.utils.GuiSizes.clamp(plugin.getConfig().getInt("gui.comparison.size", 27));
         this.inventory = Bukkit.createInventory(this, size, TextUtil.parse(title));
         setup();
     }
