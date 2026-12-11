@@ -107,6 +107,29 @@ public class ItemBuilder {
         return this;
     }
 
+    /**
+     * The skin URL a player's cached profile already carries, or {@code null}. Reads only what is in memory: an online
+     * player's login profile or the server's profile cache for an offline one. It never asks Mojang and never blocks.
+     */
+    public static String cachedSkinUrl(org.bukkit.OfflinePlayer player) {
+        if (player == null) return null;
+        try {
+            var profile = player instanceof org.bukkit.entity.Player online
+                    ? online.getPlayerProfile() : player.getPlayerProfile();
+            java.net.URL skin = profile == null ? null : profile.getTextures().getSkin();
+            return skin == null ? null : skin.toExternalForm();
+        } catch (Throwable t) {
+            LOGGER.log(Level.FINE, "No cached skin for " + player.getUniqueId(), t);
+            return null;
+        }
+    }
+
+    /** A head wearing the player's cached skin; a plain head when none is cached (never a Mojang request). */
+    public ItemBuilder playerSkin(org.bukkit.OfflinePlayer player) {
+        String url = cachedSkinUrl(player);
+        return url == null ? this : base64Head(url);
+    }
+
     public ItemBuilder skullOwner(String name) {
         if (meta instanceof SkullMeta skullMeta && name != null && !name.isEmpty()) {
             skullMeta.setOwningPlayer(org.bukkit.Bukkit.getOfflinePlayer(name));
@@ -240,6 +263,30 @@ public class ItemBuilder {
             LOGGER.log(Level.FINE, "Bukkit PlayerProfile skin application failed", t);
         }
 
+        return this;
+    }
+
+    /**
+     * Adds banner layers in order and hides the pattern tooltip. A pattern key the server does not know is skipped (logged at
+     * FINE), so a renamed pattern costs one layer instead of the whole icon.
+     */
+    public ItemBuilder bannerLayers(List<dev.lovelace.loveleaderboards.gui.EmptyClanBanner.Layer> layers) {
+        if (!(meta instanceof org.bukkit.inventory.meta.BannerMeta banner)) {
+            return this;
+        }
+        for (var layer : layers) {
+            try {
+                org.bukkit.block.banner.PatternType type = org.bukkit.Registry.BANNER_PATTERN
+                    .get(org.bukkit.NamespacedKey.minecraft(layer.pattern()));
+                org.bukkit.DyeColor color = org.bukkit.DyeColor.valueOf(layer.color());
+                if (type != null) {
+                    banner.addPattern(new org.bukkit.block.banner.Pattern(color, type));
+                }
+            } catch (IllegalArgumentException e) {
+                LOGGER.log(Level.FINE, "Unknown banner layer " + layer, e);
+            }
+        }
+        meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
         return this;
     }
 

@@ -91,7 +91,7 @@ public class PlayerStatsGui extends BaseGui {
                 headLore.addAll(LoreStyle.clicks(LoreStyle.click(LoreStyle.Button.LEFT, "сравнить со мной")));
             }
             inventory.setItem(0, new ItemBuilder(Material.PLAYER_HEAD)
-                    .skullOwner(targetPlayer.getUniqueId())
+                    .playerSkin(targetPlayer)
                     .name("&e" + (targetPlayer.getName() != null ? targetPlayer.getName() : "Игрок"))
                     .lore(headLore)
                     .build());

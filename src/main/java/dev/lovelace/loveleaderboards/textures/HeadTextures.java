@@ -24,7 +24,7 @@ public final class HeadTextures {
      * Иконка кнопки переключения на топ кланов.
      */
     public static final String GUI_TYPE_CLAN =
-            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYjJiNWY5NjhjYzg4ZDNlOTg2NWQ2ZTdhOGQ1YmU3NWVhNzNhMGEzOTRiNTFlYWE1Zjk0YzA0NzU5ZGNkYTAyZCJ9fX0=";
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMWZiNWM2ZDdjNDJlYjVmMzMzOTc3NjJhYWNiNGRjMWY4MmEzNDY3ZDk0MmQ0MjQ5YTM5OTgwZTg4MjhkNzYxMSJ9fX0=";
 
     /**
      * Иконка кнопки переключения периода (весь период / за месяц).
@@ -42,7 +42,7 @@ public final class HeadTextures {
      * Иконка кнопки сравнения игроков; используется также для стрелки «предыдущая страница».
      */
     public static final String GUI_COMPARISON =
-            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMzdhZWU5YTc1YmYwZGY3ODk3MTgzMDE1Y2NhMGIyZDdiNzliYjNjMzRlYTU0MjRjNjc5NGJiNGZhOTVjMTZiZiJ9fX0=";
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODI1MzBmMzAxZDFhNDA2NDcyNjEzY2UzNTgwNzgwYTUzYmFmZGI2MWM4NzE0ZGQzNWRmYTU0NDQwYmFhMjE2YiJ9fX0=";
 
     /**
      * Иконка стрелки «следующая страница» для пагинации.
@@ -66,7 +66,7 @@ public final class HeadTextures {
      * Иконка кнопки «назад».
      */
     public static final String GUI_BACK =
-            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODY1MmM2NTEyMjI1NWMwNDY3ZmFlNzA5ODcyODRmOTc2YWMxYWUzN2VjZTQ2YmMzZmNhMjdjZTMyN2JiMWE3ZCJ9fX0=";
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODY1MmUyYjkzNmNhODAyNmJkMjg2NTFkN2M5ZjI4MTlkMmU5MjM2OTc3MzRkMThkZmRiMTM1NTBmOGZkYWQ1ZiJ9fX0=";
 
     /**
      * Иконка кнопки «закрыть».
@@ -78,12 +78,12 @@ public final class HeadTextures {
      * Заглушка «нет клана»; используется также для пустых слотов таблицы.
      */
     public static final String GUI_NO_CLAN =
-            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZTgzNTJhZjkyYWNhNzc0N2FjMjllNTE0MmFlOTEyYWVlMWViY2E5MDhiMzFjMWYxZTY4YzU5MmFhZjkyZTYzNiJ9fX0=";
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYWZkMjQwMDAwMmFkOWZiYmJkMDA2Njk0MWViNWIxYTM4NGFiOWIwZTQ4YTE3OGVlOTZlNGQxMjlhNTIwODY1NCJ9fX0=";
 
     /**
      * Иконка по умолчанию, когда ни heads.yml, ни config.yml, ни один из перечисленных выше
      * ключей не подходит под запрошенную кнопку.
      */
     public static final String GUI_DEFAULT =
-            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDQ4MWRmZTJiMmY5OWUzZGVjZTRjMzQ3MjY0MzM1ZjUzMTgzZjEzYjE4YTkxN2RkYjcyMzEzZTlkMDc0NjNmZCJ9fX0=";
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZTQ3YWUyMDllOGE1MjU5MWNjMjBhYzBjOWVjNmE1Y2IzZGMwNGYyMzhhYzJkNzQzYjFkNTRmMTFlOWM1Yzg1In19fQ==";
 }
