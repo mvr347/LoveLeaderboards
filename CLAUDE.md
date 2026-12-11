@@ -8,3 +8,12 @@
   (`ItemBuilder#skullOwner(String)` вызывается из асинхронной сборки списка).
 - Размер меню из config.yml всегда через `utils/GuiSizes.clamp` (27/36/45/54): `gui.comparison.size: 18` создавал запрещённое меню.
 - Проверку «сравнить с самим собой» делать ПОСЛЕ проверки существования цели.
+
+## Грабли (2026-12-10)
+
+- **Текстура головы проверяется запросом, а не глазами.** `curl -sI http://textures.minecraft.net/texture/<hash>` должен отдавать 200 для КАЖДОГО значения в `heads.yml`, `HeadTextures` и `categories.*.head-b64`
+  в `config.yml`. Мёртвыми (404) были type-clan, comparison, back, kills, bounty-completed, contracts-completed, clan-power, best-brewer, clan-wealth, no-clan и hunter-rating (обрезанный хеш); заменены рабочими.
+  Смысл новых голов выбран по ключам источника, глазами не проверен. Сервер с уже лежащим `heads.yml` в папке данных сохранит старые мёртвые значения: миграции нет, файл надо поправить вручную.
+  Хеши Mojang бывают 60-64 символа: тест «ровно 64» ложно падает.
+- **Скин игрока без запроса к Mojang:** `ItemBuilder#playerSkin` берёт URL текстуры из уже кэшированного профиля (`getPlayerProfile()`), нет в кэше - обычная голова. `skullOwner(UUID)` на главном потоке может уйти в сеть.
+- Тексты меню сравнения лежат в `gui.comparison.*`, встроенные значения (`ComparisonTexts`) совпадают с shipped config.yml - это держит `ComparisonTextsTest`. Свободное место рейтинга кланов - белый баннер (`EmptyClanBanner`), порядок слоёв задан владельцем.

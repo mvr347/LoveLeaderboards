@@ -49,7 +49,7 @@ public class CategorySelectGui extends BaseGui {
     private void setup() {
         // gui-gen-4 Header (0-8)
         inventory.setItem(0, new ItemBuilder(Material.PLAYER_HEAD)
-            .skullOwner(viewer.getUniqueId())
+            .playerSkin(viewer)
             .name("&e" + viewer.getName())
             .lore("", "&7Выбор категории лидерборда")
             .build());

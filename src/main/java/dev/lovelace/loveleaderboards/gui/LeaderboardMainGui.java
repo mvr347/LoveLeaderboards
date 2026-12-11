@@ -278,7 +278,7 @@ public class LeaderboardMainGui extends BaseGui {
                     );
                 }
                 slot0Item = new ItemBuilder(Material.PLAYER_HEAD)
-                    .skullOwner(viewer.getUniqueId())
+                    .playerSkin(viewer)
                     .name(nameTemplate.replace("%player_name%", viewer.getName()))
                     .lore(lore)
                     .build();
@@ -309,8 +309,10 @@ public class LeaderboardMainGui extends BaseGui {
                     for (String line : loreTemplate) {
                         lore.add(line.replace("%rank%", String.valueOf(entry.rank())));
                     }
-                    itemBuilder = new ItemBuilder(Material.PLAYER_HEAD)
-                        .base64Head(emptyB64)
+                    // The clan ranking shows a white banner instead of a head; the players ranking keeps the head.
+                    itemBuilder = (isClanView
+                            ? new ItemBuilder(Material.WHITE_BANNER).bannerLayers(EmptyClanBanner.LAYERS)
+                            : new ItemBuilder(Material.PLAYER_HEAD).base64Head(emptyB64))
                         .name(nameTemplate.replace("%rank%", String.valueOf(entry.rank())))
                         .lore(lore);
                 } else if (isClanView) {

@@ -13,6 +13,8 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -76,23 +78,10 @@ public class PlayerComparisonGui extends BaseGui {
     private void setup() {
         boolean isClanMode = "clan".equalsIgnoreCase(entityType);
 
-        // Slot 0: Viewer Profile or Clan Banner
-        if (isClanMode) {
-            inventory.setItem(0, new ItemBuilder(Material.RED_BANNER)
-                .name("&eВаш клан: &a" + (viewerClanName != null ? viewerClanName : "Без клана"))
-                .lore("", "&7Профиль вашего клана")
-                .build());
-        } else {
-            inventory.setItem(0, new ItemBuilder(Material.PLAYER_HEAD)
-                .skullOwner(viewer.getUniqueId())
-                .name("&e" + viewer.getName())
-                .lore("", "&7Ваш профиль", "<green>✓ <gray>Это вы")
-                .build());
-        }
-
+        // Slot 0 is plain header glass (owner request 2026-12-10: the profile button was removed; the cards below show both sides).
         // Header controls: 2 buttons -> slots 3 and 5 (gui_gen rule 8); 1, 2, 4, 6, 7, 8 glass.
         // The opponent is shown in the work zone (slot 15), so slot 8 stays glass.
-        for (int i : new int[] {1, 2, 4, 6, 7, 8}) {
+        for (int i : new int[] {0, 1, 2, 4, 6, 7, 8}) {
             inventory.setItem(i, new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).name(" ").build());
         }
 
@@ -115,27 +104,50 @@ public class PlayerComparisonGui extends BaseGui {
             inventory.setItem(i, new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).name(" ").build());
         }
 
-        // Slot 25: Back button
+        // Slot 25: Back button (only with a parent menu)
         if (GuiNavigationManager.hasHistory(viewer)) {
-            String backB64 = getButtonHead(plugin, "back");
             inventory.setItem(25, new ItemBuilder(Material.PLAYER_HEAD)
-                .base64Head(backB64)
-                .name("&cНазад")
-                .lore("&8&m─────────────────────", "&7Вернуться в предыдущее меню")
+                .base64Head(getButtonHead(plugin, "back"))
+                .name(text("back.name"))
+                .lore(texts("back.lore"))
                 .build());
         } else {
             inventory.setItem(25, new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).name(" ").build());
         }
 
         // Slot 26: Close button (always last slot in 27-slot menu)
-        String closeB64 = getButtonHead(plugin, "close");
         inventory.setItem(26, new ItemBuilder(Material.PLAYER_HEAD)
-            .base64Head(closeB64)
-            .name("&cЗакрыть")
-            .lore("&8&m─────────────────────", "&7Закрыть текущее окно")
+            .base64Head(getButtonHead(plugin, "close"))
+            .name(text("close.name"))
+            .lore(texts("close.lore"))
             .build());
 
         loadContent();
+    }
+
+    private String text(String key) {
+        return ComparisonTexts.line(plugin.getConfig(), key);
+    }
+
+    private List<String> texts(String key) {
+        return ComparisonTexts.lines(plugin.getConfig(), key);
+    }
+
+    private String rankText(int rank) {
+        return rank > 0 ? String.valueOf(rank) : text("no-rank");
+    }
+
+    /** Name and lore of one side's card; {@code kind} is player-self, player-target, clan-self or clan-target. */
+    private ItemBuilder card(ItemBuilder base, String kind, String name, String catName, String unit, PlayerStats stats) {
+        Map<String, String> values = Map.of(
+            "name", name,
+            "category", catName,
+            "period", currentPeriod.getDisplayName(),
+            "unit", unit,
+            "rank", rankText(stats.rank()),
+            "score", String.valueOf((long) stats.score()));
+        return base.name(ComparisonTexts.apply(text(kind + ".name"), values))
+            .lore(ComparisonTexts.apply(texts(kind + ".lore"), values));
     }
 
     private void loadContent() {
@@ -166,79 +178,39 @@ public class PlayerComparisonGui extends BaseGui {
             String scoreUnit = catOpt.map(Category::getScoreUnit).orElse(isClanMode ? "Мощь" : "Очки");
 
             double diff = s1.score() - s2.score();
-            String diffStr = diff == 0 ? "&7Показатели одинаковы!" : (diff > 0 ? "&aВы опережаете на " + (long)diff + " " + scoreUnit : "&cВы отстаете на " + (long)Math.abs(diff) + " " + scoreUnit);
+            String diffStr = ComparisonTexts.apply(text(ComparisonTexts.diffKey(diff)),
+                Map.of("delta", String.valueOf((long) Math.abs(diff)), "unit", scoreUnit));
+            String leftName = isClanMode ? (viewerClanName != null ? viewerClanName : text("no-clan")) : viewer.getName();
+            String rightName = isClanMode ? (targetClanName != null ? targetClanName : "Unknown")
+                : (targetPlayer != null && targetPlayer.getName() != null ? targetPlayer.getName() : "Unknown");
 
             Bukkit.getScheduler().runTask(plugin, () -> {
-                // Clear work area (9-17) for 27-slot menu (gui-gen-4 Rule 8)
+                // Clear the work area (row 9-17) before drawing the three cards on slots 11, 13 and 15.
                 for (int i = 9; i <= 17; i++) {
                     inventory.setItem(i, null);
                 }
 
-                // Left side: Viewer / Viewer Clan stats (Slot 11)
                 if (isClanMode) {
-                    inventory.setItem(11, new ItemBuilder(Material.RED_BANNER)
-                        .name("&eКлан: " + (viewerClanName != null ? viewerClanName : "Без клана"))
-                        .lore(
-                            "",
-                            "&7Категория: &f" + catName,
-                            "&7Период: " + currentPeriod.getDisplayName(),
-                            "",
-                            "&7Ранг вашего клана: &e#" + (s1.rank() > 0 ? s1.rank() : "Не в топе"),
-                            "&7" + scoreUnit + ": &a" + (long) s1.score()
-                        ).build());
+                    inventory.setItem(11, card(new ItemBuilder(Material.RED_BANNER), "clan-self", leftName, catName, scoreUnit, s1).build());
+                    inventory.setItem(15, card(new ItemBuilder(Material.RED_BANNER), "clan-target", rightName, catName, scoreUnit, s2).build());
                 } else {
-                    inventory.setItem(11, new ItemBuilder(Material.PLAYER_HEAD)
-                        .skullOwner(viewer.getUniqueId())
-                        .name("&e" + viewer.getName())
-                        .lore(
-                            "",
-                            "&7Категория: &f" + catName,
-                            "&7Период: " + currentPeriod.getDisplayName(),
-                            "",
-                            "&7Ваш ранг: &e#" + (s1.rank() > 0 ? s1.rank() : "Не в топе"),
-                            "&7" + scoreUnit + ": &a" + (long) s1.score()
-                        ).build());
+                    // Skins come from the cached profile textures: no Mojang lookup, nothing blocks the main thread.
+                    inventory.setItem(11, card(new ItemBuilder(Material.PLAYER_HEAD).playerSkin(viewer), "player-self", leftName, catName, scoreUnit, s1).build());
+                    OfflinePlayer opponent = targetPlayer != null ? targetPlayer : viewer;
+                    inventory.setItem(15, card(new ItemBuilder(Material.PLAYER_HEAD).playerSkin(opponent), "player-target", rightName, catName, scoreUnit, s2).build());
                 }
 
-                // Center: Comparison Summary (Slot 13)
-                String leftName = isClanMode ? viewerClanName : viewer.getName();
-                String rightName = isClanMode ? targetClanName : (targetPlayer != null && targetPlayer.getName() != null ? targetPlayer.getName() : "Unknown");
+                Map<String, String> summary = Map.of(
+                    "left", leftName, "right", rightName, "unit", scoreUnit,
+                    "left_rank", s1.rank() > 0 ? String.valueOf(s1.rank()) : "N/A",
+                    "right_rank", s2.rank() > 0 ? String.valueOf(s2.rank()) : "N/A",
+                    "left_score", String.valueOf((long) s1.score()),
+                    "right_score", String.valueOf((long) s2.score()),
+                    "diff", diffStr);
                 inventory.setItem(13, new ItemBuilder(Material.PAPER)
-                    .name("&6Итог сравнения")
-                    .lore(
-                        "",
-                        "&e" + leftName + " &7vs &c" + rightName,
-                        "&7Ранг: &e#" + (s1.rank() > 0 ? s1.rank() : "N/A") + " &7| &c#" + (s2.rank() > 0 ? s2.rank() : "N/A"),
-                        "&7" + scoreUnit + ": &e" + (long) s1.score() + " &7| &c" + (long) s2.score(),
-                        "",
-                        diffStr
-                    ).build());
-
-                // Right side: Target / Target Clan stats (Slot 15)
-                if (isClanMode) {
-                    inventory.setItem(15, new ItemBuilder(Material.RED_BANNER)
-                        .name("&cКлан: " + (targetClanName != null ? targetClanName : "Unknown"))
-                        .lore(
-                            "",
-                            "&7Категория: &f" + catName,
-                            "&7Период: " + currentPeriod.getDisplayName(),
-                            "",
-                            "&7Ранг клана оппонента: &c#" + (s2.rank() > 0 ? s2.rank() : "Не в топе"),
-                            "&7" + scoreUnit + ": &c" + (long) s2.score()
-                        ).build());
-                } else {
-                    inventory.setItem(15, new ItemBuilder(Material.PLAYER_HEAD)
-                        .skullOwner(targetPlayer != null ? targetPlayer.getUniqueId() : viewer.getUniqueId())
-                        .name("&c" + rightName)
-                        .lore(
-                            "",
-                            "&7Категория: &f" + catName,
-                            "&7Период: " + currentPeriod.getDisplayName(),
-                            "",
-                            "&7Ранг: &c#" + (s2.rank() > 0 ? s2.rank() : "Не в топе"),
-                            "&7" + scoreUnit + ": &c" + (long) s2.score()
-                        ).build());
-                }
+                    .name(text("summary.name"))
+                    .lore(ComparisonTexts.apply(texts("summary.lore"), summary))
+                    .build());
             });
         });
     }

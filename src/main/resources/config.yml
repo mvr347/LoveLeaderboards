@@ -16,7 +16,7 @@ categories:
     enabled: true
     sort-order: 1
     time-period: 'both'  # 'alltime', 'monthly', или 'both'
-    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMzdhZWU5YTc1YmYwZGY3ODk3MTgzMDE1Y2NhMGIyZDdiNzliYjNjMzRlYTU0MjRjNjc5NGJiNGZhOTVjMTZiZiJ9fX0="
+    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMmQ4ZDE0ZWM0MGM1MGRmY2VmMjJhYjJlZWVkZWU0NDI3OWY0NTI3YThmMTgwOWIyZGE3NjI0YjgwOTJkNGI5ZCJ9fX0="
     
   bounty-completed:
     display-name: '&6Бонусы'
@@ -25,7 +25,7 @@ categories:
     sort-order: 2
     time-period: 'both'
     integration: 'bounties.completed'  # Метрика StatBus ядра, см. dev.lovelace.lovecore.api.stats.Metrics
-    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzE1NDQxOWVlMzc4NDg4NDllNDBmYzNmZTdkZGI3ODI0NGE3MzY4NDlhN2E0MWU4ZTYxOTdmYjhiOTFmNDNlIn19fQ=="
+    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2VkZDIwYmU5MzUyMDk0OWU2Y2U3ODlkYzRmNDNlZmFlYjI4YzcxN2VlNmJmY2JiZTAyNzgwMTQyZjcxNiJ9fX0="
 
   contracts-completed:
     display-name: '&6Контракты'
@@ -34,7 +34,7 @@ categories:
     sort-order: 3
     time-period: 'both'
     integration: 'contracts.completed'
-    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDQ4MWRmZTJiMmY5OWUzZGVjZTRjMzQ3MjY0MzM1ZjUzMTgzZjEzYjE4YTkxN2RkYjcyMzEzZTlkMDc0NjNmZCJ9fX0="
+    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjA2MGZmMmZlOTM2Y2Q5YTdmNDJkMWQ3MDMyNjgxYzYwOGE2MTRkMmU0MGQ0ZDE5NGRlZTk5NTQ1OTA0ZSJ9fX0="
 
   clan-power:
     display-name: '&6Мощь Клана'
@@ -43,7 +43,7 @@ categories:
     sort-order: 4
     time-period: 'alltime'  # Только всё время, не месячный топ
     integration: 'clan.influence'
-    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYjJiNWY5NjhjYzg4ZDNlOTg2NWQ2ZTdhOGQ1YmU3NWVhNzNhMGEzOTRiNTFlYWE1Zjk0YzA0NzU5ZGNkYTAyZCJ9fX0="
+    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNmVlZjdlNTZjZGU3NDA3NzJkZmI3NmRkZDJmNTg0YmU4OTA3Yjg1OTc2NjhlNDAyNjM0OTg2NDY5MjMwYWE0OSJ9fX0="
 
   hunter-rating:
     display-name: '&6Рейтинг охотника'
@@ -52,7 +52,7 @@ categories:
     sort-order: 5
     time-period: 'alltime'  # Рейтинг — текущее состояние, месячный срез для него бессмысленен
     integration: 'hunter.rating'
-    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjU3YzdlOTZhODAyYzI3MDgwYzdmODA1MzgxNDM2OGVhOTRkZjg2NDQ1OTEyMGU1MTU1NzE4YjUwM3MzZWQ3In19fQ=="
+    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjU3YzdlOTZhODAyYzI3MDgwYzdmODA1MzgxNDM2OGVhOTRkZjg2NDQ1OTEyMGU1MTU1NzE4YjUwM2MzZWQ3In19fQ=="
 
   best-brewer:
     display-name: '&6Мастер пивоварения'
@@ -61,7 +61,7 @@ categories:
     sort-order: 6
     time-period: 'alltime'
     integration: 'brewer.skill'
-    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZGZjZWUzYTg4YmI1NGMwZjZlZTY2YjQ0YWM3NGZmOTdjZDkyYTA4ZjE0Y2NjMTdhMjYyMzcxZjBhYTg5MjEifX19"
+    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTMzZmM5YTQ1YmUxM2NhNTdhNzhiMjE3NjJjNmUxMjYyZGFlNDExZjEzMDQ4Yjk2M2Q5NzJhMjllMDcwOTZhYiJ9fX0="
 
   clan-wealth:
     display-name: '&6Богатейший клан'
@@ -70,7 +70,7 @@ categories:
     sort-order: 7
     time-period: 'alltime'
     integration: 'clan.wealth'
-    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTVlYjNlODFiMjFhMmQ5NDFjNGFhMjExMmNlNWQxM2NmOGI1YjRjODZkMTViZmZlM2Q2NWYyNDViM3NmYiJ9fX0="
+    head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2QyNGRjNTgwNjljMTIxMmI1MjlhNGFlNWQ0ZTczYmUwOTkwZDQ2ZmU5MzcxYjFmNzllODE2NGI0Mjg1OWFjOCJ9fX0="
 
 # ====== ИНТЕГРАЦИИ ======
 
@@ -176,6 +176,82 @@ gui:
   comparison:
     size: 27
     title: '&6Сравнение'
+    # 2026-12-10: заголовок меню сравнения кланов был зашит в коде; вынесен сюда, чтобы все тексты меню правились в одном месте.
+    clan-title: '&6Сравнение кланов'
+    # 2026-12-10: тексты кнопок и карточек сравнения вынесены из кода. Лор по стандарту GUI: тёмно-серый подзаголовок,
+    # разделитель только перед строками кликов, «ЛКМ — действие». Если ключа нет (старый config.yml), берётся такой же
+    # встроенный текст, поэтому обновление плагина ничего не ломает. Подстановки: %name% %category% %period% %unit%
+    # %rank% %score% %left% %right% %left_rank% %right_rank% %left_score% %right_score% %diff% %delta%.
+    back:
+      name: '&cНазад'
+      lore:
+        - '&8Предыдущее меню'
+        - ''
+        - '&8&m─────────────────────'
+        - '&aЛКМ &8— &7вернуться назад'
+    close:
+      name: '&cЗакрыть'
+      lore:
+        - '&8Текущее окно'
+        - ''
+        - '&8&m─────────────────────'
+        - '&aЛКМ &8— &7закрыть меню'
+    player-self:
+      name: '&e%name%'
+      lore:
+        - '&8Ваш профиль'
+        - ''
+        - '&8▪ &7Категория: &f%category%'
+        - '&8▪ &7Период: %period%'
+        - ''
+        - '&8▪ &7Ваш ранг: &e#%rank%'
+        - '&8▪ &7%unit%: &a%score%'
+    player-target:
+      name: '&c%name%'
+      lore:
+        - '&8Соперник'
+        - ''
+        - '&8▪ &7Категория: &f%category%'
+        - '&8▪ &7Период: %period%'
+        - ''
+        - '&8▪ &7Ранг: &c#%rank%'
+        - '&8▪ &7%unit%: &c%score%'
+    clan-self:
+      name: '&eКлан: &f%name%'
+      lore:
+        - '&8Ваш клан'
+        - ''
+        - '&8▪ &7Категория: &f%category%'
+        - '&8▪ &7Период: %period%'
+        - ''
+        - '&8▪ &7Ранг клана: &e#%rank%'
+        - '&8▪ &7%unit%: &a%score%'
+    clan-target:
+      name: '&cКлан: &f%name%'
+      lore:
+        - '&8Клан соперника'
+        - ''
+        - '&8▪ &7Категория: &f%category%'
+        - '&8▪ &7Период: %period%'
+        - ''
+        - '&8▪ &7Ранг клана: &c#%rank%'
+        - '&8▪ &7%unit%: &c%score%'
+    summary:
+      name: '&6Итог сравнения'
+      lore:
+        - '&8Кто впереди'
+        - ''
+        - '&8▪ &e%left% &7против &c%right%'
+        - '&8▪ &7Ранг: &e#%left_rank% &8| &c#%right_rank%'
+        - '&8▪ &7%unit%: &e%left_score% &8| &c%right_score%'
+        - ''
+        - '%diff%'
+    diff:
+      equal: '&7Показатели одинаковы'
+      ahead: '&aВы опережаете на %delta% %unit%'
+      behind: '&cВы отстаёте на %delta% %unit%'
+    no-rank: 'не в топе'
+    no-clan: 'Без клана'
 
   category-select:
     title: '&6Выбор категории'
