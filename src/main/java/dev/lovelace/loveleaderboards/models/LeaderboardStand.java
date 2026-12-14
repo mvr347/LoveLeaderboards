@@ -6,7 +6,7 @@ import java.util.UUID;
 
 public class LeaderboardStand {
     private final String id;
-    private final Location location;
+    private Location location;
     private final String category;
     private final int position;
     private final String type;
@@ -43,6 +43,10 @@ public class LeaderboardStand {
 
     public Location getLocation() {
         return location;
+    }
+
+    public void setLocation(Location location) {
+        this.location = location;
     }
 
     public String getCategory() {

@@ -72,6 +72,43 @@ categories:
     integration: 'clan.wealth'
     head-b64: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2QyNGRjNTgwNjljMTIxMmI1MjlhNGFlNWQ0ZTczYmUwOTkwZDQ2ZmU5MzcxYjFmNzllODE2NGI0Mjg1OWFjOCJ9fX0="
 
+  # 2026-12-14: четыре категории по метрикам, которые экосистема уже публикует в StatBus ядра (издатели проверены
+  # по коду: LoveBrew, LoveTrades, LoveClans). Метрики без издателя (смерти, баланс, заказы игроков) не добавлены:
+  # топ по ним остался бы пустым. Иконки взяты у соседних категорий, новые текстуры не выдумывались.
+  # Если этих ключей на живом сервере нет, плагин добавит их сам при старте (CategoryManager#addBuiltins).
+  beverages-brewed:
+    display-name: '&6Сварено напитков'
+    description: 'Сколько напитков сварил игрок'
+    enabled: true
+    sort-order: 8
+    time-period: 'both'
+    integration: 'brewer.beverages'
+    score-unit: 'Напитков'
+  trades-completed:
+    display-name: '&6Сделки между игроками'
+    description: 'Завершённые обмены через LoveTrades'
+    enabled: true
+    sort-order: 9
+    time-period: 'both'
+    integration: 'trades.completed'
+    score-unit: 'Сделок'
+  clan-wars-won:
+    display-name: '&6Победы клана в войнах'
+    description: 'Выигранные кланом войны'
+    enabled: true
+    sort-order: 10
+    time-period: 'alltime'
+    integration: 'clan.wars.won'
+    score-unit: 'Побед'
+  clan-territories:
+    display-name: '&6Земли клана'
+    description: 'Сколько территорий держит клан'
+    enabled: true
+    sort-order: 11
+    time-period: 'alltime'
+    integration: 'clan.territories'
+    score-unit: 'Территорий'
+
 # ====== ИНТЕГРАЦИИ ======
 
 integrations:
@@ -308,11 +345,25 @@ messages:
 hall-of-fame:
   enabled: true
   
+  # 2026-12-14: у стендов клановых категорий вместо NPC стоит знамя (ItemDisplay) и невидимая зона клика над ним.
+  # Настоящий рисунок знамени клана из LoveClans недоступен (клан его не хранит), поэтому занятое место показывает
+  # красное знамя, свободное - белое знамя «свободно» из меню рейтинга кланов.
+  banner:
+    height-offset: 1.0  # высота центра знамени над точкой стенда; зона клика вдвое выше
+    scale: 1.6
+
   hologram:
     height-offset: 2.3
     shadowed: true
     see-through: false
     billboard: "CENTER"
+    # 2026-12-14: голограмма (TextDisplay) клиентом рисуется сквозь стены, пока она в радиусе прорисовки. Сервер прячет её
+    # от игрока, если от глаз до неё нет прямой видимости: луч до трёх точек голограммы упирается в твёрдый блок.
+    # Проверка идёт только для игроков в радиусе visibility-range, раз в visibility-interval-ticks тиков (10 = полсекунды:
+    # реже заметно запаздывает при повороте за угол, чаще - лишняя нагрузка без выигрыша).
+    hide-behind-walls: true
+    visibility-range: 32.0
+    visibility-interval-ticks: 10
     empty-player-name: "Свободно"
     empty-score-text: "0"
     lines:

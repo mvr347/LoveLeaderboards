@@ -23,7 +23,7 @@ public class StandInteractListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlayerInteractEntity(PlayerInteractEntityEvent event) {
         Player player = event.getPlayer();
-        LeaderboardStand stand = plugin.getHallOfFameManager().getStandByHologramUuid(event.getRightClicked().getUniqueId());
+        LeaderboardStand stand = plugin.getHallOfFameManager().getStandByEntity(event.getRightClicked());
 
         if (stand != null) {
             event.setCancelled(true);
