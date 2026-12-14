@@ -18,6 +18,10 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Interaction;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.Material;
 
 import java.io.File;
 import java.io.IOException;
@@ -32,6 +36,11 @@ public class HallOfFameManager {
     private final StandNpcs standNpcs;
     private final Map<String, LeaderboardStand> stands = new ConcurrentHashMap<>();
     private org.bukkit.scheduler.BukkitTask refreshTask;
+    private StandVisibility visibility;
+    /** Scoreboard tags of the stand visuals (value = stand id): visuals are found again by tag, never by a stored UUID. */
+    public static final String HOLO_TAG = "lb_holo:", BANNER_TAG = "lb_banner:", CLICK_TAG = "lb_click:";
+    /** Stands of worlds that are not loaded yet: kept raw so a save never erases them (2026-12-14), restored on WorldLoadEvent. */
+    private final Map<String, Map<String, Object>> pendingStands = new ConcurrentHashMap<>();
 
     public HallOfFameManager(LoveLeaderboards plugin) {
         this.plugin = plugin;
@@ -45,6 +54,7 @@ public class HallOfFameManager {
             refreshTask = null;
         }
         stands.clear();
+        pendingStands.clear();
         boolean migratedNpcKeys = false;
         if (!standsFile.exists()) {
             try {
@@ -58,45 +68,24 @@ public class HallOfFameManager {
         ConfigurationSection section = standsConfig.getConfigurationSection("stands");
         if (section != null) {
             for (String key : section.getKeys(false)) {
-                String category = section.getString(key + ".category", "kills");
-                int position = section.getInt(key + ".position", 1);
-                String period = section.getString(key + ".period", "alltime");
-                NpcKeys.Stored npc = NpcKeys.read(section.getConfigurationSection(key));
+                ConfigurationSection one = section.getConfigurationSection(key);
+                if (one == null) continue;
+                NpcKeys.Stored npc = NpcKeys.read(one);
                 if (npc.migrated()) {
                     migratedNpcKeys = true;
                 }
-                String foreign = NpcKeys.foreignProvider(section.getConfigurationSection(key));
+                String foreign = NpcKeys.foreignProvider(one);
                 if (foreign != null) {
                     plugin.getLogger().warning("Stand '" + key + "' was bound under provider '" + foreign
                             + "'; its key '" + npc.key() + "' is now read as a LoveEssential NPC number. "
                             + "Check that this NPC exists in LoveEssential, or re-bind the stand.");
                 }
-                String holoUuidStr = section.getString(key + ".hologram-uuid", null);
-                UUID holoUuid = null;
-                if (holoUuidStr != null) {
-                    try {
-                        holoUuid = UUID.fromString(holoUuidStr);
-                    } catch (IllegalArgumentException e) {
-                        plugin.getLogger().warning("Stand '" + key + "' in stands.yml has an invalid hologram-uuid ('"
-                                + holoUuidStr + "') — ignoring it; a new hologram will be spawned.");
-                    }
-                }
-                String type = section.getString(key + ".type", "all");
-
-                String worldName = section.getString(key + ".world");
-                if (worldName != null) {
-                    World world = Bukkit.getWorld(worldName);
-                    if (world != null) {
-                        double x = section.getDouble(key + ".x");
-                        double y = section.getDouble(key + ".y");
-                        double z = section.getDouble(key + ".z");
-                        float yaw = (float) section.getDouble(key + ".yaw");
-                        float pitch = (float) section.getDouble(key + ".pitch");
-
-                        Location loc = new Location(world, x, y, z, yaw, pitch);
-                        LeaderboardStand stand = new LeaderboardStand(key, loc, category, position, type, period, npc.key(), npc.provider(), holoUuid);
-                        stands.put(key, stand);
-                    }
+                var stand = parseStand(key, one);
+                if (stand != null) {
+                    stands.put(key, stand);
+                } else if (one.getString("world") != null) {
+                    // The world is not loaded yet (a world plugin loads it later): keep the raw entry instead of dropping it.
+                    pendingStands.put(key, new LinkedHashMap<>(one.getValues(true)));
                 }
             }
         }
@@ -107,6 +96,56 @@ public class HallOfFameManager {
         
         // Schedule periodic refresh of stands (holograms & skins)
         refreshTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateAllStands, 100L, 600L);
+    }
+
+    /** One stand from its stands.yml section; null when its world is not loaded. */
+    private LeaderboardStand parseStand(String key, ConfigurationSection s) {
+        String worldName = s.getString("world");
+        World world = worldName == null ? null : Bukkit.getWorld(worldName);
+        if (world == null) return null;
+        String holoUuidStr = s.getString("hologram-uuid", null);
+        UUID holoUuid = null;
+        if (holoUuidStr != null) {
+            try {
+                holoUuid = UUID.fromString(holoUuidStr);
+            } catch (IllegalArgumentException e) {
+                plugin.getLogger().warning("Stand '" + key + "' in stands.yml has an invalid hologram-uuid ('"
+                        + holoUuidStr + "') — ignoring it; a new hologram will be spawned.");
+            }
+        }
+        NpcKeys.Stored npc = NpcKeys.read(s);
+        Location loc = new Location(world, s.getDouble("x"), s.getDouble("y"), s.getDouble("z"),
+                (float) s.getDouble("yaw"), (float) s.getDouble("pitch"));
+        return new LeaderboardStand(key, loc, s.getString("category", "kills"), s.getInt("position", 1),
+                s.getString("type", "all"), s.getString("period", "alltime"), npc.key(), npc.provider(), holoUuid);
+    }
+
+    /** A world finished loading: the stands that waited for it come alive. */
+    public void onWorldLoaded(World world) {
+        boolean any = false;
+        for (var it = pendingStands.entrySet().iterator(); it.hasNext(); ) {
+            var entry = it.next();
+            if (!world.getName().equals(String.valueOf(entry.getValue().get("world")))) continue;
+            var cfg = new YamlConfiguration();
+            entry.getValue().forEach(cfg::set);
+            var stand = parseStand(entry.getKey(), cfg);
+            if (stand == null) continue;
+            stands.put(entry.getKey(), stand);
+            it.remove();
+            any = true;
+        }
+        if (any) {
+            plugin.getLogger().info("Стенды мира '" + world.getName() + "' подключены после его загрузки.");
+            updateAllStands();
+        }
+    }
+
+    /** Entities of a chunk finished loading: the holograms and banners of its stands are (re)built at once, not at the next refresh. */
+    public void onEntitiesLoaded(World world, int chunkX, int chunkZ) {
+        for (LeaderboardStand stand : stands.values()) {
+            var l = stand.getLocation();
+            if (l.getWorld() != null && l.getWorld().equals(world) && (l.getBlockX() >> 4) == chunkX && (l.getBlockZ() >> 4) == chunkZ) updateStand(stand);
+        }
     }
 
     /**
@@ -168,6 +207,10 @@ public class HallOfFameManager {
             snapshot.set(key + ".yaw", loc.getYaw());
             snapshot.set(key + ".pitch", loc.getPitch());
         }
+        // Stands of worlds that are not loaded yet are written back as they were.
+        pendingStands.forEach((id, values) -> values.forEach((k, v) -> {
+            if (!(v instanceof ConfigurationSection)) snapshot.set("stands." + id + "." + k, v);
+        }));
         final String data = snapshot.saveToString();
         if (async && plugin.isEnabled()) {
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> writeStandsFile(data));
@@ -186,17 +229,42 @@ public class HallOfFameManager {
         }
     }
 
+    /** Smallest positive integer not used as a stand id yet: ids stay short ("1", "2", ...) and freed numbers are reused. */
+    public String nextFreeId() {
+        int n = 1;
+        while (stands.containsKey(String.valueOf(n)) || pendingStands.containsKey(String.valueOf(n))) n++;
+        return String.valueOf(n);
+    }
+
+    /** Smallest top position of the category that has no stand yet (1 when none exist). */
+    public int nextFreePosition(String category) {
+        int p = 1;
+        while (true) {
+            final int pos = p;
+            boolean taken = stands.values().stream().anyMatch(st -> st.getCategory().equalsIgnoreCase(category) && st.getPosition() == pos);
+            if (!taken) return p;
+            p++;
+        }
+    }
+
+    /** Clan categories get a banner instead of an NPC (owner, 2026-12-14). */
+    public boolean isClanStand(LeaderboardStand stand) {
+        return plugin.getCategoryManager().getCategory(stand.getCategory()).map(Category::isClanCategory).orElse(false);
+    }
+
     public boolean createStand(String id, Location location, String category, int position, String type) {
-        if (stands.containsKey(id)) return false;
+        if (stands.containsKey(id) || pendingStands.containsKey(id)) return false;
 
         LeaderboardStand stand = new LeaderboardStand(id, location, category, position, type, null, null, null, null);
-        // NPC through the LoveEssential NpcProvider; the stand works without one.
-        String provider = standNpcs.configuredProvider();
-        boolean updateSkin = plugin.getConfig().getBoolean("hall-of-fame.npc.update-skin", true);
-        String fallbackSkin = plugin.getConfig().getString("hall-of-fame.npc.fallback-skin", "Steve");
-        String npcKey = standNpcs.create(stand, TextUtil.parse("&e[# " + position + "]"), updateSkin ? fallbackSkin : null);
-        if (npcKey != null) {
-            stand.setNpc(npcKey, provider);
+        if (!isClanStand(stand)) {
+            // NPC through the LoveEssential NpcProvider; the stand works without one.
+            String provider = standNpcs.configuredProvider();
+            boolean updateSkin = plugin.getConfig().getBoolean("hall-of-fame.npc.update-skin", true);
+            String fallbackSkin = plugin.getConfig().getString("hall-of-fame.npc.fallback-skin", "Steve");
+            String npcKey = standNpcs.create(stand, TextUtil.parse("&e[# " + position + "]"), updateSkin ? fallbackSkin : null);
+            if (npcKey != null) {
+                stand.setNpc(npcKey, provider);
+            }
         }
         stands.put(id, stand);
 
@@ -205,22 +273,59 @@ public class HallOfFameManager {
         return true;
     }
 
-    public boolean removeStand(String id) {
-        LeaderboardStand stand = stands.remove(id);
+    /** Moves a stand to a new place: NPC and visuals follow on the next update. */
+    public boolean moveStand(String id, Location to) {
+        LeaderboardStand stand = stands.get(id);
         if (stand == null) return false;
-
-        standNpcs.remove(stand);
-
-        // Remove Hologram text display if present
-        if (stand.getHologramEntityUuid() != null) {
-            Entity entity = Bukkit.getEntity(stand.getHologramEntityUuid());
-            if (entity != null) {
-                entity.remove();
-            }
+        removeVisuals(stand);
+        stand.setLocation(to);
+        if (stand.hasNpc()) {
+            // The provider has no "move": the NPC is recreated at the new place (its key changes).
+            standNpcs.remove(stand);
+            String provider = standNpcs.configuredProvider();
+            boolean updateSkin = plugin.getConfig().getBoolean("hall-of-fame.npc.update-skin", true);
+            String fallbackSkin = plugin.getConfig().getString("hall-of-fame.npc.fallback-skin", "Steve");
+            String npcKey = standNpcs.create(stand, TextUtil.parse("&e[# " + stand.getPosition() + "]"), updateSkin ? fallbackSkin : null);
+            stand.setNpc(npcKey, npcKey == null ? null : provider);
         }
-
+        updateStand(stand);
         saveStands();
         return true;
+    }
+
+    public boolean removeStand(String id) {
+        LeaderboardStand stand = stands.remove(id);
+        if (stand == null) {
+            return pendingStands.remove(id) != null && saveAndTrue();
+        }
+        standNpcs.remove(stand);
+        removeVisuals(stand);
+        saveStands();
+        return true;
+    }
+
+    private boolean saveAndTrue() {
+        saveStands();
+        return true;
+    }
+
+    /** Removes the hologram, banner and click entities of a stand: by stored UUID and by tag in the loaded chunk. */
+    private void removeVisuals(LeaderboardStand stand) {
+        if (stand.getHologramEntityUuid() != null) {
+            Entity entity = Bukkit.getEntity(stand.getHologramEntityUuid());
+            if (entity != null) entity.remove();
+            stand.setHologramEntityUuid(null);
+        }
+        World w = stand.getLocation().getWorld();
+        int cx = stand.getLocation().getBlockX() >> 4, cz = stand.getLocation().getBlockZ() >> 4;
+        if (w == null || !w.isChunkLoaded(cx, cz)) return;
+        for (Entity e : w.getChunkAt(cx, cz).getEntities()) {
+            if (e.getScoreboardTags().contains(HOLO_TAG + stand.getId())
+                    || e.getScoreboardTags().contains(BANNER_TAG + stand.getId())
+                    || e.getScoreboardTags().contains(CLICK_TAG + stand.getId())) {
+                e.remove();
+            }
+        }
     }
 
     public void updateAllStands() {
@@ -256,8 +361,15 @@ public class HallOfFameManager {
         String playerName = targetEntry != null && !targetEntry.entityId().equals("empty") ? targetEntry.entityName() : emptyPlayerName;
         double score = targetEntry != null ? targetEntry.score() : 0;
 
+        boolean clanStand = isClanStand(stand);
+        if (clanStand && stand.hasNpc()) {
+            // The category became a clan one (or the stand predates banners): the NPC is replaced by the banner.
+            standNpcs.remove(stand);
+            stand.setNpc(null, null);
+            saveStands();
+        }
         // 1. Update the stand NPC's skin and name through its NpcProvider
-        if (stand.hasNpc()) {
+        if (!clanStand && stand.hasNpc()) {
             boolean updateSkin = plugin.getConfig().getBoolean("hall-of-fame.npc.update-skin", true);
             String fallbackSkin = plugin.getConfig().getString("hall-of-fame.npc.fallback-skin", "Steve");
             String emptyNpcName = plugin.getConfig().getString("hall-of-fame.npc.empty-name", "&7[Свободно]");
@@ -276,6 +388,67 @@ public class HallOfFameManager {
 
         // 2. Update Hologram Text
         spawnOrUpdateHologram(stand, playerName, score);
+        if (clanStand) {
+            updateBanner(stand, targetEntry != null && !targetEntry.entityId().equals("empty"));
+        }
+    }
+
+    /** True when the chunk of the location and its entities are loaded, so a lookup by tag is reliable. */
+    private boolean entitiesReady(Location loc) {
+        World w = loc.getWorld();
+        if (w == null) return false;
+        int cx = loc.getBlockX() >> 4, cz = loc.getBlockZ() >> 4;
+        return w.isChunkLoaded(cx, cz) && w.getChunkAt(cx, cz, false).isEntitiesLoaded();
+    }
+
+    /** The one entity of this type with this tag near the location; duplicates are removed. */
+    private <T extends Entity> T findTagged(Location loc, String tag, Class<T> type) {
+        T found = null;
+        for (Entity e : loc.getWorld().getChunkAt(loc.getBlockX() >> 4, loc.getBlockZ() >> 4, false).getEntities()) {
+            if (!type.isInstance(e) || !e.getScoreboardTags().contains(tag)) continue;
+            if (found == null) found = type.cast(e);
+            else e.remove();
+        }
+        return found;
+    }
+
+    /**
+     * Clan stand: a banner in place of the NPC and an invisible interaction box over it for clicks.
+     * The real banner design of a clan is not available from LoveClans, so a place with a clan shows a plain red banner
+     * and a free place shows the white "free place" banner of the ranking menu.
+     */
+    private void updateBanner(LeaderboardStand stand, boolean occupied) {
+        Location base = stand.getLocation().clone();
+        if (!entitiesReady(base)) return;
+        ItemStack item = occupied
+                ? new ItemStack(Material.RED_BANNER)
+                : new dev.lovelace.loveleaderboards.utils.ItemBuilder(Material.WHITE_BANNER)
+                        .bannerLayers(dev.lovelace.loveleaderboards.gui.EmptyClanBanner.LAYERS).build();
+        Location at = base.clone().add(0, plugin.getConfig().getDouble("hall-of-fame.banner.height-offset", 1.0), 0);
+        ItemDisplay display = findTagged(base, BANNER_TAG + stand.getId(), ItemDisplay.class);
+        boolean spawned = display == null;
+        if (spawned) {
+            display = base.getWorld().spawn(at, ItemDisplay.class, e -> {
+                e.setPersistent(false);
+                e.addScoreboardTag(BANNER_TAG + stand.getId());
+            });
+        }
+        if (spawned && visibility != null) visibility.onSpawned(display);
+        display.teleport(at);
+        display.setItemStack(item);
+        float scale = (float) plugin.getConfig().getDouble("hall-of-fame.banner.scale", 1.6);
+        display.setTransformation(new org.bukkit.util.Transformation(
+                new org.joml.Vector3f(0, 0, 0), new org.joml.AxisAngle4f(), new org.joml.Vector3f(scale, scale, scale), new org.joml.AxisAngle4f()));
+        Interaction click = findTagged(base, CLICK_TAG + stand.getId(), Interaction.class);
+        if (click == null) {
+            click = base.getWorld().spawn(base, Interaction.class, e -> {
+                e.setPersistent(false);
+                e.addScoreboardTag(CLICK_TAG + stand.getId());
+            });
+        }
+        click.teleport(base);
+        click.setInteractionWidth(1.0f);
+        click.setInteractionHeight((float) (plugin.getConfig().getDouble("hall-of-fame.banner.height-offset", 1.0) * 2));
     }
 
     public void togglePeriod(LeaderboardStand stand) {
@@ -347,51 +520,55 @@ public class HallOfFameManager {
 
         String fullText = String.join("\n", formattedLines);
 
-        // Native TextDisplay Entity management
-        TextDisplay textDisplay = null;
-        if (stand.getHologramEntityUuid() != null) {
-            Entity entity = Bukkit.getEntity(stand.getHologramEntityUuid());
-            if (entity instanceof TextDisplay td && td.isValid()) {
-                textDisplay = td;
-                td.setPersistent(false);
-            }
+        // Native TextDisplay entity management: found by scoreboard tag (never by a stored UUID or by "any display nearby").
+        if (!entitiesReady(holoLoc)) {
+            // Entities not loaded yet: the existing hologram may be there, spawning now would duplicate it.
+            // onEntitiesLoaded() redoes this the moment they arrive.
+            return;
         }
-
+        final String holoTag = HOLO_TAG + stand.getId();
+        TextDisplay textDisplay = findTagged(holoLoc, holoTag, TextDisplay.class);
         if (textDisplay == null) {
-            if (holoLoc.getWorld() == null
-                    || !holoLoc.getWorld().isChunkLoaded(holoLoc.getBlockX() >> 4, holoLoc.getBlockZ() >> 4)
-                    || !holoLoc.getChunk().isEntitiesLoaded()) {
-                // Entities not loaded yet: the existing hologram may be there, spawning now would duplicate it.
-                return;
+            // Non-persistent: never saved to the chunk, so crashes/restarts cannot leave orphan duplicates.
+            TextDisplay newTd = holoLoc.getWorld().spawn(holoLoc, TextDisplay.class, e -> {
+                e.setPersistent(false);
+                e.addScoreboardTag(holoTag);
+            });
+            String billboardStr = plugin.getConfig().getString("hall-of-fame.hologram.billboard", "CENTER");
+            try {
+                newTd.setBillboard(Display.Billboard.valueOf(billboardStr.toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                newTd.setBillboard(Display.Billboard.CENTER);
             }
-            for (Entity nearby : holoLoc.getWorld().getNearbyEntities(holoLoc, 1.5, 1.5, 1.5)) {
-                if (nearby instanceof TextDisplay td && td.isValid()) {
-                    textDisplay = td;
-                    td.setPersistent(false);
-                    stand.setHologramEntityUuid(td.getUniqueId());
-                    break;
-                }
-            }
-            if (textDisplay == null) {
-                // Non-persistent: never saved to the chunk, so crashes/restarts cannot leave orphan duplicates.
-                TextDisplay newTd = holoLoc.getWorld().spawn(holoLoc, TextDisplay.class, e -> e.setPersistent(false));
-                
-                String billboardStr = plugin.getConfig().getString("hall-of-fame.hologram.billboard", "CENTER");
-                try {
-                    newTd.setBillboard(Display.Billboard.valueOf(billboardStr.toUpperCase()));
-                } catch (IllegalArgumentException e) {
-                    newTd.setBillboard(Display.Billboard.CENTER);
-                }
-                
-                newTd.setSeeThrough(plugin.getConfig().getBoolean("hall-of-fame.hologram.see-through", false));
-                newTd.setShadowed(plugin.getConfig().getBoolean("hall-of-fame.hologram.shadowed", true));
-                stand.setHologramEntityUuid(newTd.getUniqueId());
-                textDisplay = newTd;
-            }
+            newTd.setSeeThrough(plugin.getConfig().getBoolean("hall-of-fame.hologram.see-through", false));
+            newTd.setShadowed(plugin.getConfig().getBoolean("hall-of-fame.hologram.shadowed", true));
+            textDisplay = newTd;
+            if (visibility != null) visibility.onSpawned(newTd);
         }
+        stand.setHologramEntityUuid(textDisplay.getUniqueId());
 
         textDisplay.teleport(holoLoc);
         textDisplay.setText(fullText);
+    }
+
+    /** The live visual entities of a stand (hologram, banner), looked up by tag in its chunk. */
+    public List<Entity> visualsOf(LeaderboardStand stand) {
+        Location loc = stand.getLocation();
+        World w = loc.getWorld();
+        List<Entity> out = new ArrayList<>(2);
+        if (w == null) return out;
+        int cx = loc.getBlockX() >> 4, cz = loc.getBlockZ() >> 4;
+        if (!w.isChunkLoaded(cx, cz)) return out;
+        for (Entity e : w.getChunkAt(cx, cz, false).getEntities()) {
+            if (e.getScoreboardTags().contains(HOLO_TAG + stand.getId()) || e.getScoreboardTags().contains(BANNER_TAG + stand.getId())) {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    public void setVisibility(StandVisibility visibility) {
+        this.visibility = visibility;
     }
 
     public StandNpcs getStandNpcs() {
@@ -409,6 +586,19 @@ public class HallOfFameManager {
             }
         }
         return null;
+    }
+
+    /** Stand a clicked visual entity belongs to: by tag first (holograms, banners and click boxes), then by stored UUID. */
+    public LeaderboardStand getStandByEntity(Entity entity) {
+        for (String tag : entity.getScoreboardTags()) {
+            for (String prefix : new String[]{HOLO_TAG, BANNER_TAG, CLICK_TAG}) {
+                if (tag.startsWith(prefix)) {
+                    LeaderboardStand st = stands.get(tag.substring(prefix.length()));
+                    if (st != null) return st;
+                }
+            }
+        }
+        return getStandByHologramUuid(entity.getUniqueId());
     }
 
     public LeaderboardStand getStandByHologramUuid(UUID uuid) {
@@ -430,12 +620,7 @@ public class HallOfFameManager {
             refreshTask = null;
         }
         for (LeaderboardStand stand : stands.values()) {
-            if (stand.getHologramEntityUuid() != null) {
-                Entity entity = Bukkit.getEntity(stand.getHologramEntityUuid());
-                if (entity != null) {
-                    entity.remove();
-                }
-            }
+            removeVisuals(stand);
         }
     }
 }

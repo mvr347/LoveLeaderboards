@@ -28,6 +28,7 @@ public class LoveLeaderboards extends JavaPlugin {
     private LeaderboardManager leaderboardManager;
     private RewardsManager rewardsManager;
     private HallOfFameManager hallOfFameManager;
+    private dev.lovelace.loveleaderboards.managers.StandVisibility standVisibility;
 
     private String lastResetYearMonth = "";
     private String lastRewardsYearMonth = "";
@@ -94,6 +95,10 @@ public class LoveLeaderboards extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new GuiListener(), this);
         Bukkit.getPluginManager().registerEvents(new LeaderboardEventListener(this), this);
         Bukkit.getPluginManager().registerEvents(new StandInteractListener(this), this);
+        Bukkit.getPluginManager().registerEvents(new dev.lovelace.loveleaderboards.listeners.StandLifecycleListener(this), this);
+        standVisibility = new dev.lovelace.loveleaderboards.managers.StandVisibility(this, hallOfFameManager);
+        hallOfFameManager.setVisibility(standVisibility);
+        standVisibility.start();
         if (Bukkit.getPluginManager().getPlugin("LoveCore") != null) {
             try {
                 Bukkit.getPluginManager().registerEvents(new dev.lovelace.loveleaderboards.listeners.StandNpcClickListener(this), this);
@@ -143,6 +148,9 @@ public class LoveLeaderboards extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (standVisibility != null) {
+            standVisibility.stop();
+        }
         if (updateQueueManager != null) {
             updateQueueManager.flushAll();
         }
@@ -226,6 +234,10 @@ public class LoveLeaderboards extends JavaPlugin {
 
     public dev.lovelace.loveleaderboards.integrations.StandNpcs getStandNpcs() {
         return hallOfFameManager.getStandNpcs();
+    }
+
+    public dev.lovelace.loveleaderboards.managers.StandVisibility getStandVisibility() {
+        return standVisibility;
     }
 
     public HallOfFameManager getHallOfFameManager() {

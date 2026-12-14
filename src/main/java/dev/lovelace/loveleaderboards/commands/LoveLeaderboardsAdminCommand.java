@@ -161,6 +161,21 @@ public class LoveLeaderboardsAdminCommand implements TabExecutor {
                 }
                 sender.sendMessage("§6===========================================");
             }
+            case "move" -> {
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage("§cТолько игроки могут переносить стенды.");
+                    return;
+                }
+                if (args.length < 3) {
+                    player.sendMessage("§cИспользование: /loveleaderboardsadmin stand move <id> — стенд переедет на вашу позицию");
+                    return;
+                }
+                if (plugin.getHallOfFameManager().moveStand(args[2], player.getLocation())) {
+                    player.sendMessage("§a✔ Стенд '" + args[2] + "' перенесён сюда.");
+                } else {
+                    player.sendMessage("§cСтенд '" + args[2] + "' не найден.");
+                }
+            }
             case "tp" -> {
                 if (!(sender instanceof Player player)) {
                     sender.sendMessage("§cТолько игроки могут телепортироваться к стенду.");
@@ -195,11 +210,13 @@ public class LoveLeaderboardsAdminCommand implements TabExecutor {
                 sender.sendMessage("§f• Категория: §a" + s.getCategory());
                 sender.sendMessage("§f• Позиция (место): §e#" + s.getPosition());
                 sender.sendMessage("§f• Текущий период: §b" + s.getCurrentPeriod());
-                sender.sendMessage("§f• NPC: §e" + (s.hasNpc() ? s.getNpcProvider() + ":" + s.getNpcKey() : "Отсутствует"));
+                sender.sendMessage("§f• Оформление: §e" + (plugin.getHallOfFameManager().isClanStand(s) ? "знамя клана"
+                        : s.hasNpc() ? "NPC " + s.getNpcProvider() + ":" + s.getNpcKey() : "без NPC"));
                 sender.sendMessage("§f• Локация: §7" + loc.getWorld().getName() + " (" + loc.getBlockX() + ", " + loc.getBlockY() + ", " + loc.getBlockZ() + ")");
             }
             case "reload" -> {
                 plugin.getHallOfFameManager().updateAllStands();
+                if (plugin.getStandVisibility() != null) plugin.getStandVisibility().start();
                 sender.sendMessage("§aСтенды Зала Славы обновлены.");
             }
             default -> sendStandHelp(sender);
@@ -211,24 +228,35 @@ public class LoveLeaderboardsAdminCommand implements TabExecutor {
             sender.sendMessage("§cТолько игроки могут создавать стенды.");
             return;
         }
-        if (args.length < 3) {
-            player.sendMessage("§cИспользование: /loveleaderboardsadmin createstand <alltime|temporary|all> <категория> [место]");
-            player.sendMessage("§7Пример: /loveleaderboardsadmin createstand alltime kills 1");
+        if (args.length < 2) {
+            player.sendMessage("§cИспользование: /loveleaderboardsadmin stand create <категория> [место] [alltime|temporary|all]");
+            player.sendMessage("§7Пример: /loveleaderboardsadmin stand create kills — первое свободное место, тип all");
+            player.sendMessage("§7Старая форма тоже работает: createstand <alltime|temporary|all> <категория> [место]");
             return;
         }
 
-        String type = args[1].toLowerCase();
-        if (!type.equals("alltime") && !type.equals("temporary") && !type.equals("all")) {
-            player.sendMessage("§cТип должен быть alltime, temporary или all.");
-            return;
-        }
-
-        String category = args[2].toLowerCase();
-        int position = 1;
-        if (args.length >= 4) {
-            try {
-                position = Integer.parseInt(args[3]);
-            } catch (NumberFormatException ignored) {}
+        // Old form: <type> <category> [position]; new form: <category> [position] [type].
+        boolean oldForm = isStandType(args[1]) && args.length >= 3;
+        String type = "all";
+        String category;
+        Integer wanted = null;
+        if (oldForm) {
+            type = args[1].toLowerCase();
+            category = args[2].toLowerCase();
+            if (args.length >= 4) wanted = parsePosition(args[3]);
+        } else {
+            category = args[1].toLowerCase();
+            for (int i = 2; i < args.length; i++) {
+                if (isStandType(args[i])) {
+                    type = args[i].toLowerCase();
+                } else {
+                    wanted = parsePosition(args[i]);
+                    if (wanted == null) {
+                        player.sendMessage("§cНе понял '" + args[i] + "': нужно место (целое от 1) или тип alltime/temporary/all.");
+                        return;
+                    }
+                }
+            }
         }
 
         if (plugin.getCategoryManager().getCategory(category).isEmpty()) {
@@ -236,8 +264,13 @@ public class LoveLeaderboardsAdminCommand implements TabExecutor {
             player.sendMessage("§7" + plugin.getCategoryManager().getAllCategories().stream().map(Category::name).toList());
             return;
         }
+        int position = wanted != null ? wanted : plugin.getHallOfFameManager().nextFreePosition(category);
+        if (position < 1) {
+            player.sendMessage("§cМесто в топе должно быть от 1.");
+            return;
+        }
 
-        String id = "stand_" + type + "_" + category + "_" + position + "_" + System.currentTimeMillis() % 10000;
+        String id = plugin.getHallOfFameManager().nextFreeId();
 
         boolean created = plugin.getHallOfFameManager().createStand(id, player.getLocation(), category, position, type);
         if (created) {
@@ -252,6 +285,20 @@ public class LoveLeaderboardsAdminCommand implements TabExecutor {
             player.sendMessage("§6===========================================");
         } else {
             player.sendMessage("§cОшибка при создании стенда!");
+        }
+    }
+
+    private static boolean isStandType(String s) {
+        return s.equalsIgnoreCase("alltime") || s.equalsIgnoreCase("temporary") || s.equalsIgnoreCase("all");
+    }
+
+    /** Position from an argument; null for anything that is not a positive whole number. */
+    private static Integer parsePosition(String s) {
+        try {
+            int n = Integer.parseInt(s);
+            return n >= 1 ? n : null;
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 
@@ -370,7 +417,8 @@ public class LoveLeaderboardsAdminCommand implements TabExecutor {
 
     private void sendStandHelp(CommandSender sender) {
         sender.sendMessage(TextUtil.helpHeader("LoveLeaderboards Стенды Помощь"));
-        sender.sendMessage(TextUtil.helpLine("/loveleaderboardsadmin createstand <alltime|temporary|all> <категория> [позиция]", "Создать стенд (на вашей позиции)"));
+        sender.sendMessage(TextUtil.helpLine("/loveleaderboardsadmin stand create <категория> [место] [alltime|temporary|all]", "Создать стенд на вашей позиции (место по умолчанию — первое свободное)"));
+        sender.sendMessage(TextUtil.helpLine("/loveleaderboardsadmin stand move <id>", "Перенести стенд на вашу позицию"));
         sender.sendMessage(TextUtil.helpLine("/loveleaderboardsadmin stand list", "Список всех стендов"));
         sender.sendMessage(TextUtil.helpLine("/loveleaderboardsadmin stand info <id>", "Информация о стенде"));
         sender.sendMessage(TextUtil.helpLine("/loveleaderboardsadmin stand tp <id>", "Телепорт к стенду"));
@@ -393,15 +441,22 @@ public class LoveLeaderboardsAdminCommand implements TabExecutor {
 
         if (sub.equals("stand")) {
             if (args.length == 2) {
-                return filter(Arrays.asList("create", "remove", "list", "tp", "info", "reload"), args[1]);
+                return filter(Arrays.asList("create", "remove", "list", "tp", "info", "move", "reload"), args[1]);
             }
             String action = args[1].toLowerCase();
             if (action.equals("create")) {
-                if (args.length == 3) return filter(List.of("alltime", "temporary", "all"), args[2]);
-                if (args.length == 4) return filter(plugin.getCategoryManager().getAllCategories().stream().map(Category::name).toList(), args[3]);
-                if (args.length == 5) return filter(Arrays.asList("1", "2", "3", "4", "5"), args[4]);
+                if (args.length == 3) {
+                    List<String> first = new ArrayList<>(plugin.getCategoryManager().getAllCategories().stream().map(Category::name).toList());
+                    first.addAll(List.of("alltime", "temporary", "all"));
+                    return filter(first, args[2]);
+                }
+                boolean oldForm = isStandType(args[2]);
+                if (args.length == 4) return oldForm
+                        ? filter(plugin.getCategoryManager().getAllCategories().stream().map(Category::name).toList(), args[3])
+                        : filter(Arrays.asList("1", "2", "3", "alltime", "temporary", "all"), args[3]);
+                if (args.length == 5) return oldForm ? filter(Arrays.asList("1", "2", "3"), args[4]) : filter(List.of("alltime", "temporary", "all"), args[4]);
             }
-            if (action.equals("remove") || action.equals("tp") || action.equals("info")) {
+            if (action.equals("remove") || action.equals("tp") || action.equals("info") || action.equals("move")) {
                 if (args.length == 3) {
                     return filter(plugin.getHallOfFameManager().getAllStands().stream().map(LeaderboardStand::getId).toList(), args[2]);
                 }
