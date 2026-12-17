@@ -30,6 +30,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class HallOfFameManager {
     private final LoveLeaderboards plugin;
+    /** Warn once per run when the core refuses chunk access (shutdown on Soulshale). */
+    private boolean chunkSweepWarned;
     private final File standsFile;
     private YamlConfiguration standsConfig;
     private final Object fileLock = new Object();
@@ -318,12 +320,21 @@ public class HallOfFameManager {
         }
         World w = stand.getLocation().getWorld();
         int cx = stand.getLocation().getBlockX() >> 4, cz = stand.getLocation().getBlockZ() >> 4;
-        if (w == null || !w.isChunkLoaded(cx, cz)) return;
-        for (Entity e : w.getChunkAt(cx, cz).getEntities()) {
-            if (e.getScoreboardTags().contains(HOLO_TAG + stand.getId())
-                    || e.getScoreboardTags().contains(BANNER_TAG + stand.getId())
-                    || e.getScoreboardTags().contains(CLICK_TAG + stand.getId())) {
-                e.remove();
+        try {
+            if (w == null || !w.isChunkLoaded(cx, cz)) return;
+            for (Entity e : w.getChunkAt(cx, cz).getEntities()) {
+                if (e.getScoreboardTags().contains(HOLO_TAG + stand.getId())
+                        || e.getScoreboardTags().contains(BANNER_TAG + stand.getId())
+                        || e.getScoreboardTags().contains(CLICK_TAG + stand.getId())) {
+                    e.remove();
+                }
+            }
+        } catch (IllegalStateException ex) {
+            // Some cores (Soulshale) own the world on another task during shutdown and refuse chunk state access
+            // from onDisable. The displays are not persistent, so skipping the tag sweep loses nothing.
+            if (!chunkSweepWarned) {
+                chunkSweepWarned = true;
+                plugin.getLogger().warning("Chunk sweep skipped (" + ex.getMessage() + "); stand visuals are not persistent.");
             }
         }
     }
