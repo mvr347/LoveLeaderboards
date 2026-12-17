@@ -34,3 +34,9 @@
 ## Грабли (2026-12-17, Soulshale)
 
 - **`World#isChunkLoaded` в `onDisable` падает на ядрах, где мир принадлежит другой задаче** (Soulshale: `IllegalStateException: Chunk state: not allowed from this thread or task`). `removeVisuals` обходил чанк стенда при остановке и ронял `removeAllHolograms`, из-за чего не доходило до `saveStands`. Теперь обход чанка в `try/catch (IllegalStateException)` с одним предупреждением за запуск; удаление по UUID выполняется раньше. TextDisplay не сохраняются, поэтому пропуск обхода при остановке ничего не теряет. Любой доступ к состоянию чанка в `onDisable` - только под такой защитой. На живом Soulshale не проверено.
+
+## Грабли (2026-12-17, Soulshale, повтор)
+
+- **`World#isChunkLoaded` на Soulshale бросает `IllegalStateException("Chunk state: not loaded or not found")` для чанка, которого у ядра нет, а не отвечает `false`.** Первая правка закрыла только `removeVisuals` в `onDisable`; в логе владельца упал
+  `StandVisibility#tick` через `HallOfFameManager#visualsOf`, и таймер видимости умирал каждый тик. Теперь запросы в `visualsOf` и `entitiesReady` идут через `chunkLoaded` (исключение = «не загружен»).
+  Нашёл `grep isChunkLoaded` только после второго отказа: при правке одного вызова искать ВСЕ однотипные. Любой новый вопрос о состоянии чанка — только через `chunkLoaded`. На живом Soulshale не проверено.
