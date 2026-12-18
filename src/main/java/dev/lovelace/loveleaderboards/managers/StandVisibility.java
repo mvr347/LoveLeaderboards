@@ -5,13 +5,16 @@ import dev.lovelace.loveleaderboards.models.LeaderboardStand;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -68,13 +71,24 @@ public final class StandVisibility {
         double range = plugin.getConfig().getDouble("hall-of-fame.hologram.visibility-range", 32.0);
         double rangeSq = range * range;
         Set<UUID> live = new HashSet<>();
+        // Players per world are read once per tick, not once per visual: getPlayers() allocates a list every call.
+        Map<World, List<Player>> playersByWorld = new HashMap<>();
         for (LeaderboardStand stand : halls.getAllStands()) {
             Location base = stand.getLocation();
-            if (base.getWorld() == null) continue;
+            World world = base.getWorld();
+            if (world == null) continue;
+            List<Player> players = playersByWorld.computeIfAbsent(world, World::getPlayers);
+            // Nobody to hide from: skip the chunk entity scan of visualsOf. Hidden sets are cleaned by the
+            // retainAll/removeIf below, and a player who left the world is dropped from the map there too.
+            if (players.isEmpty()) {
+                keepLive(stand, live);
+                continue;
+            }
             for (Entity e : halls.visualsOf(stand)) {
                 live.add(e.getUniqueId());
-                for (Player p : base.getWorld().getPlayers()) {
-                    boolean near = p.getLocation().distanceSquared(e.getLocation()) <= rangeSq;
+                Location at = e.getLocation();
+                for (Player p : players) {
+                    boolean near = p.getLocation().distanceSquared(at) <= rangeSq;
                     Set<UUID> mine = hidden.computeIfAbsent(p.getUniqueId(), k -> ConcurrentHashMap.newKeySet());
                     boolean isHidden = mine.contains(e.getUniqueId());
                     // Out of range: show again, the client culls by distance itself and a stale "hidden" would persist.
@@ -92,6 +106,11 @@ public final class StandVisibility {
         // Entities that no longer exist: drop them from the sets so the maps do not grow with every respawn.
         hidden.values().forEach(set -> set.retainAll(live));
         hidden.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
+    }
+
+    /** Visuals of an unobserved stand stay "live" so their hidden entries are not pruned by mistake. */
+    private void keepLive(LeaderboardStand stand, Set<UUID> live) {
+        for (Set<UUID> set : hidden.values()) live.addAll(set);
     }
 
     private boolean shouldHide(Player player, Entity entity) {
