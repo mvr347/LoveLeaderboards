@@ -404,12 +404,25 @@ public class HallOfFameManager {
         }
     }
 
+    /**
+     * World#isChunkLoaded that treats a core refusing the question as "not loaded". Soulshale throws
+     * IllegalStateException("Chunk state: not loaded or not found") for a chunk it does not hold, which killed the
+     * visibility timer every tick.
+     */
+    private boolean chunkLoaded(World w, int cx, int cz) {
+        try {
+            return w.isChunkLoaded(cx, cz);
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
+
     /** True when the chunk of the location and its entities are loaded, so a lookup by tag is reliable. */
     private boolean entitiesReady(Location loc) {
         World w = loc.getWorld();
         if (w == null) return false;
         int cx = loc.getBlockX() >> 4, cz = loc.getBlockZ() >> 4;
-        return w.isChunkLoaded(cx, cz) && w.getChunkAt(cx, cz, false).isEntitiesLoaded();
+        return chunkLoaded(w, cx, cz) && w.getChunkAt(cx, cz, false).isEntitiesLoaded();
     }
 
     /** The one entity of this type with this tag near the location; duplicates are removed. */
@@ -569,7 +582,7 @@ public class HallOfFameManager {
         List<Entity> out = new ArrayList<>(2);
         if (w == null) return out;
         int cx = loc.getBlockX() >> 4, cz = loc.getBlockZ() >> 4;
-        if (!w.isChunkLoaded(cx, cz)) return out;
+        if (!chunkLoaded(w, cx, cz)) return out;
         for (Entity e : w.getChunkAt(cx, cz, false).getEntities()) {
             if (e.getScoreboardTags().contains(HOLO_TAG + stand.getId()) || e.getScoreboardTags().contains(BANNER_TAG + stand.getId())) {
                 out.add(e);
