@@ -313,14 +313,14 @@ public class HallOfFameManager {
 
     /** Removes the hologram, banner and click entities of a stand: by stored UUID and by tag in the loaded chunk. */
     private void removeVisuals(LeaderboardStand stand) {
-        if (stand.getHologramEntityUuid() != null) {
-            Entity entity = Bukkit.getEntity(stand.getHologramEntityUuid());
-            if (entity != null) entity.remove();
-            stand.setHologramEntityUuid(null);
-        }
         World w = stand.getLocation().getWorld();
         int cx = stand.getLocation().getBlockX() >> 4, cz = stand.getLocation().getBlockZ() >> 4;
         try {
+            if (stand.getHologramEntityUuid() != null) {
+                Entity entity = Bukkit.getEntity(stand.getHologramEntityUuid());
+                if (entity != null) entity.remove();
+                stand.setHologramEntityUuid(null);
+            }
             if (w == null || !w.isChunkLoaded(cx, cz)) return;
             for (Entity e : w.getChunkAt(cx, cz).getEntities()) {
                 if (e.getScoreboardTags().contains(HOLO_TAG + stand.getId())
@@ -330,11 +330,12 @@ public class HallOfFameManager {
                 }
             }
         } catch (IllegalStateException ex) {
-            // Some cores (Soulshale) own the world on another task during shutdown and refuse chunk state access
-            // from onDisable. The displays are not persistent, so skipping the tag sweep loses nothing.
+            // Some cores (Soulshale) own the world on another task during shutdown and refuse entity/chunk access
+            // from onDisable. The displays are not persistent, so skipping cleanup loses nothing.
+            stand.setHologramEntityUuid(null);
             if (!chunkSweepWarned) {
                 chunkSweepWarned = true;
-                plugin.getLogger().warning("Chunk sweep skipped (" + ex.getMessage() + "); stand visuals are not persistent.");
+                plugin.getLogger().warning("Visual cleanup skipped (" + ex.getMessage() + "); stand visuals are not persistent.");
             }
         }
     }
