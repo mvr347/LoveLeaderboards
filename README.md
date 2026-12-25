@@ -12,7 +12,6 @@ LoveLeaderboards предоставляет интерактивный GUI-ли�
 |---|---|---|---|
 | `/leaderboard` | `lb`, `top`, `loveleaderboards`, `топ` | Открыть главное меню лидерборда | `loveleaderboards.use` |
 | `/loveleaderboardsadmin` | — | Администраторские команды | `loveleaderboards.admin` |
-| `/leaderboardadmin` (устарело) | `lba`, `lbadmin` | Перенаправляет на `/loveleaderboardsadmin` | `loveleaderboards.admin` |
 
 ### Подкоманды `/loveleaderboardsadmin`
 
@@ -201,7 +200,7 @@ logging:
 
 ### Обязательные
 
-- **Paper 1.21** — базовый Minecraft сервер
+- **Paper 26.3+** — базовый Minecraft сервер
 
 ### Мягкие зависимости
 
@@ -216,7 +215,7 @@ logging:
 mvn package
 ```
 
-Java 21, Paper 1.21. База данных: SQLite.
+Java 25, Paper 26.3+. База данных: SQLite.
 
 ## Структура данных
 

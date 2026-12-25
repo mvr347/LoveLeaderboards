@@ -1,6 +1,5 @@
 package dev.lovelace.loveleaderboards;
 
-import dev.lovelace.loveleaderboards.commands.LeaderboardAdminRedirectCommand;
 import dev.lovelace.loveleaderboards.commands.LeaderboardCommand;
 import dev.lovelace.loveleaderboards.commands.LoveLeaderboardsAdminCommand;
 import dev.lovelace.loveleaderboards.integrations.PlaceholderAPIIntegration;
@@ -90,7 +89,6 @@ public class LoveLeaderboards extends JavaPlugin {
         // Старое имя команды оставлено зарегистрированным, но лишь перенаправляет
         // на /loveleaderboardsadmin — чтобы не пропадать без объяснений для тех,
         // кто наберёт его по привычке.
-        getCommand("leaderboardadmin").setExecutor(new LeaderboardAdminRedirectCommand(this));
 
         Bukkit.getPluginManager().registerEvents(new GuiListener(), this);
         Bukkit.getPluginManager().registerEvents(new LeaderboardEventListener(this), this);
