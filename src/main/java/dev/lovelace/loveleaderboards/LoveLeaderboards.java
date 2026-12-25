@@ -1,6 +1,5 @@
 package dev.lovelace.loveleaderboards;
 
-import dev.lovelace.loveleaderboards.commands.LeaderboardAdminRedirectCommand;
 import dev.lovelace.loveleaderboards.commands.LeaderboardCommand;
 import dev.lovelace.loveleaderboards.commands.LoveLeaderboardsAdminCommand;
 import dev.lovelace.loveleaderboards.integrations.PlaceholderAPIIntegration;

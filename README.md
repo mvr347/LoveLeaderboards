@@ -12,7 +12,6 @@ LoveLeaderboards предоставляет интерактивный GUI-ли�
 |---|---|---|---|
 | `/leaderboard` | `lb`, `top`, `loveleaderboards`, `топ` | Открыть главное меню лидерборда | `loveleaderboards.use` |
 | `/loveleaderboardsadmin` | — | Администраторские команды | `loveleaderboards.admin` |
-| `/leaderboardadmin` (устарело) | `lba`, `lbadmin` | Перенаправляет на `/loveleaderboardsadmin` | `loveleaderboards.admin` |
 
 ### Подкоманды `/loveleaderboardsadmin`
 

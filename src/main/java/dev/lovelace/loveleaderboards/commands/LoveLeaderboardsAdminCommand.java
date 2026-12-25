@@ -21,12 +21,6 @@ import java.util.List;
 
 /**
  * Единая административная команда плагина: {@code /loveleaderboardsadmin <subcommand>}.
- * <p>
- * Раньше все эти подкоманды (reload, stand, add, set и т.д.) жили под именем
- * {@code /leaderboardadmin}, которое не соответствует принятому в экосистеме Love* стилю
- * единой родительской admin-команды {@code love<plugin>admin}. Старое имя (и его алиасы
- * {@code lba}, {@code lbadmin}) оставлено зарегистрированным — см. {@link LeaderboardAdminRedirectCommand} —
- * и просто перенаправляет игрока сюда, а не пропадает без объяснений.
  */
 public class LoveLeaderboardsAdminCommand implements TabExecutor {
     private final LoveLeaderboards plugin;
