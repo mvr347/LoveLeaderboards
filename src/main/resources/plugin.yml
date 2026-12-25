@@ -18,11 +18,6 @@ commands:
     description: Admin commands for LoveLeaderboards
     permission: loveleaderboards.admin
     permission-message: ""
-  leaderboardadmin:
-    description: "[Устарело] Используйте /loveleaderboardsadmin"
-    aliases: [ lba, lbadmin ]
-    permission: loveleaderboards.admin
-    permission-message: ""
 
 permissions:
   loveleaderboards.use:
