@@ -47,6 +47,7 @@ public class LoveLeaderboardsAdminCommand implements TabExecutor {
             case "stand" -> handleStandSubcommand(sender, args);
             case "reload" -> {
                 plugin.reloadConfig();
+                plugin.repairConfigHeads();
                 if (plugin.getHeadManager() != null) {
                     plugin.getHeadManager().reloadHeads();
                 }

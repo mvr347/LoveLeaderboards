@@ -46,6 +46,7 @@ public class LoveLeaderboards extends JavaPlugin {
 
 
         saveDefaultConfig();
+        repairConfigHeads();
 
         // 1. Database
         databaseManager = new DatabaseManager(this);
@@ -143,6 +144,11 @@ public class LoveLeaderboards extends JavaPlugin {
         getLogger().info("LoveLeaderboards loaded successfully!");
     }
 
+
+    /** A head-b64 kept from an old version can be dead; the bundled one is used until the owner edits it. */
+    public void repairConfigHeads() {
+        dev.lovelace.loveleaderboards.textures.HeadValues.repair(getConfig(), getConfig().getDefaults());
+    }
 
     @Override
     public void onDisable() {
