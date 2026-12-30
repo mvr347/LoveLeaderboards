@@ -1,6 +1,7 @@
 package dev.lovelace.loveleaderboards.managers;
 
 import dev.lovelace.loveleaderboards.LoveLeaderboards;
+import dev.lovelace.loveleaderboards.textures.HeadValues;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -31,6 +32,7 @@ public class HeadManager {
         if (defaultStream != null) {
             YamlConfiguration defaultConfig = YamlConfiguration.loadConfiguration(new InputStreamReader(defaultStream, StandardCharsets.UTF_8));
             headsConfig.setDefaults(defaultConfig);
+            HeadValues.repair(headsConfig, defaultConfig);
         }
 
         plugin.getLogger().info("Loaded heads.yml configuration.");
